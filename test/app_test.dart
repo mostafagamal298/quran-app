@@ -13,6 +13,8 @@ import 'package:quran_app/mushaf/reader_screen.dart';
 import 'package:quran_app/mushaf/reading_state.dart';
 import 'package:quran_app/mushaf/reading_widgets.dart';
 import 'package:quran_app/mushaf/tafsir.dart';
+import 'package:quran_app/worship/daily_ayah.dart';
+import 'package:quran_app/worship/worship_state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -74,6 +76,19 @@ void main() {
       });
     });
   }
+
+  testReader('opens the exact daily ayah from the library card', (
+    tester,
+  ) async {
+    await launch(tester);
+    final card = find.byKey(const Key('daily-ayah'));
+    final container = ProviderScope.containerOf(tester.element(card));
+    final date = container.read(localDateProvider);
+    final expected = dailyAyah(quran, date);
+    await tap(tester, card);
+    expect(find.byType(ReaderScreen), findsOneWidget);
+    expect(ayah(expected.ref), findsOneWidget);
+  });
 
   testReader('lists the first through last surahs in Arabic with ayah counts', (
     tester,

@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../audio/recitation_controls.dart';
+import '../worship/adhkar_screen.dart';
+import '../worship/daily_ayah.dart';
+import '../worship/prayer_screen.dart';
+import '../worship/worship_state.dart';
 import 'quran.dart';
 import 'reader_screen.dart';
 import 'reading_state.dart';
@@ -102,7 +106,31 @@ class LibraryScreen extends ConsumerWidget {
                             mode: ReadingMode.page,
                           )),
                         ),
-                        const SizedBox(height: 20),
+                        _DailyAyahCard(quran: quran),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            ActionChip(
+                              avatar: const Icon(Icons.spa_outlined, size: 18),
+                              label: const Text('الأذكار'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => AdhkarScreen(quran: quran),
+                                ),
+                              ),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.schedule, size: 18),
+                              label: const Text('مواقيت الصلاة والقبلة'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const PrayerScreen(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         Text('السور', style: theme.textTheme.titleMedium),
                       ],
                     ),
@@ -161,6 +189,39 @@ class LibraryScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DailyAyahCard extends ConsumerWidget {
+  const _DailyAyahCard({required this.quran});
+
+  final Quran quran;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ayah = dailyAyah(quran, ref.watch(localDateProvider));
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: ListTile(
+        key: const Key('daily-ayah'),
+        title: Text('آية اليوم · ${ayahLabel(quran, ayah.ref)}'),
+        subtitle: Text(
+          ayah.text,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: 'Amiri Quran',
+            fontSize: 20,
+            height: 1.5,
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => ReaderScreen.open(context, quran, (
+          ref: ayah.ref,
+          mode: ReadingMode.surah,
+        )),
       ),
     );
   }
@@ -241,7 +302,7 @@ class _AboutScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView(
               padding: const EdgeInsets.all(16),
-              children: const [TafsirCredit()],
+              children: const [TafsirCredit(), AdhkarCredit()],
             ),
           ),
         ),

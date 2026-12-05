@@ -9,6 +9,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'mushaf/library_screen.dart';
 import 'mushaf/reading_state.dart';
+import 'worship/reminders.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +49,7 @@ class QuranApp extends ConsumerWidget {
       darkTheme: _theme(Brightness.dark),
       themeMode: nightMode ? ThemeMode.dark : ThemeMode.light,
       home: quran.hasValue && store.hasValue
-          ? LibraryScreen(quran: quran.requireValue)
+          ? WorshipLifecycle(child: LibraryScreen(quran: quran.requireValue))
           : Scaffold(
               appBar: AppBar(title: const Text('نور القرآن')),
               body: Center(

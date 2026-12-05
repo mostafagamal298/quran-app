@@ -8,6 +8,11 @@ const _digits = '٠١٢٣٤٥٦٧٨٩';
 String arabicNumber(int value) =>
     value.toString().split('').map((digit) => _digits[int.parse(digit)]).join();
 
+String arabicNumberString(String value) => value.replaceAllMapped(
+  RegExp('[0-9]'),
+  (match) => arabicNumber(int.parse(match[0]!)),
+);
+
 String ayahLabel(Quran quran, AyahRef ref) =>
     '${quran.surah(ref.surah).name} · الآية ${arabicNumber(ref.ayah)}';
 
