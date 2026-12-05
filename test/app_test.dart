@@ -240,6 +240,39 @@ void main() {
     expect(tester.widget<Text>(text).textDirection, TextDirection.rtl);
   });
 
+  testReader('offers all seven reciters in Arabic in the reader', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tap(tester, find.byKey(const Key('surah-2')));
+    await tap(tester, find.byTooltip('الاستماع'));
+
+    final picker = find.byType(DropdownButton<Reciter>);
+    final items = tester.widget<DropdownButton<Reciter>>(picker).items!;
+    expect(
+      [for (final item in items) (item.child as Text).data],
+      [
+        'مشاري راشد العفاسي',
+        'محمود خليل الحصري',
+        'محمد صديق المنشاوي',
+        'هزاع البلوشي',
+        'ماهر المعيقلي',
+        'ناصر القطامي',
+        'بدر التركي',
+      ],
+    );
+
+    const unavailable = 'هذه السورة غير متوفّرة بصوت القارئ المختار.';
+    await tap(tester, picker);
+    await tap(tester, find.text('هزاع البلوشي').hitTestable());
+    expect(find.text(unavailable), findsOneWidget);
+
+    await tap(tester, picker);
+    await tap(tester, find.text('بدر التركي').hitTestable());
+    expect(find.text(unavailable), findsNothing);
+    expect(tester.widget<DropdownButton<Reciter>>(picker).value, Reciter.badr);
+  });
+
   testReader('follows and highlights the playing ayah in both reader modes', (
     tester,
   ) async {
