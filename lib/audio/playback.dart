@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import '../app_analytics.dart';
 import '../mushaf/quran.dart';
 import '../mushaf/reading_widgets.dart';
 import 'audio_library.dart';
@@ -59,6 +60,7 @@ class RecitationController extends Notifier<RecitationState> {
   List<AyahTiming> _timings = const [];
   AyahTiming? _clip;
   Uri? _wholeSurah;
+  bool _reportSurahStart = false;
   bool _loading = false;
   bool _repeat = false;
   double _speed = 1;
@@ -79,8 +81,10 @@ class RecitationController extends Notifier<RecitationState> {
   }
 
   void selectReciter(Reciter reciter) {
+    if (_reciter == reciter) return;
     _reciter = reciter;
     _publish();
+    unawaited(ref.read(analyticsProvider).reciterSelected(reciter.name));
   }
 
   Future<void> playSurah(Surah surah) => _start(surah);
@@ -135,6 +139,7 @@ class RecitationController extends Notifier<RecitationState> {
         _timings = timings;
         _wholeSurah = wholeSurah;
         _clip = clip;
+        _reportSurahStart = ayah == null;
         _play(player);
       } finally {
         _loading = false;
@@ -144,8 +149,10 @@ class RecitationController extends Notifier<RecitationState> {
 
   Future<void> togglePlayback() => _run(() async {
     final player = _player;
-    if (player == null || _request == null) return;
+    final request = _request;
+    if (player == null || request == null) return;
     if (player.processingState == ProcessingState.completed) {
+      _reportSurahStart = request.ayah == null;
       await player.seek(Duration.zero, index: 0);
       if (!player.playing) _play(player);
     } else if (player.playing) {
@@ -222,6 +229,22 @@ class RecitationController extends Notifier<RecitationState> {
         if (event.processingState == ProcessingState.completed &&
             event.playing) {
           unawaited(player.pause().catchError((Object _) {}));
+        }
+        final request = _request;
+        if (_reportSurahStart &&
+            request != null &&
+            event.playing &&
+            event.processingState == ProcessingState.ready &&
+            ref.mounted) {
+          _reportSurahStart = false;
+          unawaited(
+            ref
+                .read(analyticsProvider)
+                .audioPlay(
+                  surahNumber: request.surah.number,
+                  reciterId: request.reciter.name,
+                ),
+          );
         }
         _publish();
       }),

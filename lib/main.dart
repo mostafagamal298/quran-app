@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 // Keep the SDK-provided Material library to avoid an external UI dependency.
 // ignore: deprecated_member_use
@@ -7,6 +11,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'app_analytics.dart';
 import 'mushaf/library_screen.dart';
 import 'mushaf/reading_state.dart';
 import 'worship/reminders.dart';
@@ -23,7 +28,37 @@ Future<void> main() async {
     androidNotificationOngoing: true,
     androidStopForegroundOnPause: false,
   );
-  runApp(const ProviderScope(child: QuranApp()));
+  final analytics = await _initializeAnalytics();
+  runApp(
+    ProviderScope(
+      overrides: [analyticsProvider.overrideWithValue(analytics)],
+      child: const QuranApp(),
+    ),
+  );
+  unawaited(analytics.appOpened());
+}
+
+Future<AppAnalytics> _initializeAnalytics() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    return const AppAnalytics();
+  }
+  try {
+    // Android's default Firebase app is configured by google-services.json.
+    await Firebase.initializeApp().timeout(const Duration(seconds: 5));
+    final analytics = FirebaseAnalytics.instance;
+    return AppAnalytics(
+      logEvent: analytics.logEvent,
+      navigatorObserver: FirebaseAnalyticsObserver(
+        analytics: analytics,
+        nameExtractor: (settings) => settings.name == Navigator.defaultRouteName
+            ? 'home'
+            : settings.name,
+      ),
+    );
+  } catch (error) {
+    debugPrint('Firebase Analytics initialization failed: $error');
+    return const AppAnalytics();
+  }
 }
 
 class QuranApp extends ConsumerWidget {
@@ -31,6 +66,7 @@ class QuranApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final analytics = ref.watch(analyticsProvider);
     final quran = ref.watch(quranProvider);
     final store = ref.watch(readingStoreProvider);
     final themeMode = store.hasValue
@@ -40,6 +76,7 @@ class QuranApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'نور القرآن',
+      navigatorObservers: [?analytics.navigatorObserver],
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],

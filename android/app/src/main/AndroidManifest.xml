@@ -11,6 +11,10 @@
         android:label="quran_app"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Screen views are recorded by the Flutter navigator observer. -->
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
