@@ -1,9 +1,217 @@
+import 'dart:io';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/main.dart';
+import 'package:quran_app/mushaf/quran.dart';
+import 'package:quran_app/mushaf/reader_screen.dart';
+import 'package:quran_app/mushaf/reading_state.dart';
+import 'package:quran_app/mushaf/reading_widgets.dart';
 
 void main() {
-  testWidgets('the scaffold opens on the Quran app title', (tester) async {
-    await tester.pumpWidget(const QuranApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Quran quran;
+  late Directory directory;
+  late ReadingStore store;
+
+  setUpAll(() async => quran = await Quran.load(rootBundle));
+  setUp(() async {
+    directory = await Directory.systemTemp.createTemp('mushaf-widget-');
+    store = await ReadingStore.open(directory.path);
+  });
+  tearDown(() async {
+    await store.close();
+    await directory.delete(recursive: true);
+  });
+
+  Future<void> launch(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [readingStoreProvider.overrideWith((ref) async => store)],
+        child: const QuranApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> restart(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await store.close();
+    store = await ReadingStore.open(directory.path);
+    await launch(tester);
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Finder ayah(AyahRef ref) => find.byKey(ValueKey(ref));
+
+  void testReader(String description, WidgetTesterCallback body) {
+    testWidgets(description, (tester) async {
+      // Drive frames while letting Hive's file I/O complete on the real clock.
+      await tester.runAsync(() async {
+        try {
+          await body(tester);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await store.close();
+        }
+      });
+    });
+  }
+
+  testReader('lists the first through last surahs in Arabic with ayah counts', (
+    tester,
+  ) async {
+    await launch(tester);
     expect(find.text('نور القرآن'), findsOneWidget);
+    final first = find.byKey(const Key('surah-1'));
+    expect(Directionality.of(tester.element(first)), TextDirection.rtl);
+    expect(
+      find.descendant(of: first, matching: find.text('٧ آيات')),
+      findsOneWidget,
+    );
+
+    final last = find.byKey(const Key('surah-114'));
+    await tester.scrollUntilVisible(last, 800);
+    expect(
+      find.descendant(of: last, matching: find.text('الناس')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: last, matching: find.text('٦ آيات')),
+      findsOneWidget,
+    );
+  });
+
+  testReader('adds a bookmark from an ayah and removes it after reopening', (
+    tester,
+  ) async {
+    const saved = (surah: 1, ayah: 2);
+    await launch(tester);
+    await tap(tester, find.byKey(const Key('surah-1')));
+    await tap(tester, ayah(saved));
+    await tap(tester, find.text('إضافة علامة'));
+
+    await restart(tester);
+    await tap(tester, find.byTooltip('العلامات'));
+    final label = find.text(ayahLabel(quran, saved));
+    expect(label, findsOneWidget);
+    await tap(tester, label);
+    expect(ayah(saved).hitTestable(), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.byTooltip('إزالة العلامة'));
+    expect(find.text('لا توجد علامات محفوظة'), findsOneWidget);
+
+    await restart(tester);
+    await tap(tester, find.byTooltip('العلامات'));
+    expect(find.text('لا توجد علامات محفوظة'), findsOneWidget);
+    expect(label, findsNothing);
+  });
+
+  testReader('auto-saves after scrolling and resumes the same ayah', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tap(tester, find.byKey(const Key('surah-2')));
+    final scrollable = find.descendant(
+      of: find.byType(ReaderScreen),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(scrollable, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    final saved = store.read().position!;
+    expect(saved.ref.surah, 2);
+    expect(saved.ref.ayah, greaterThan(1));
+    expect(saved.mode, ReadingMode.surah);
+
+    await restart(tester);
+    final resume = find.byKey(const Key('resume-reading'));
+    expect(
+      find.descendant(
+        of: resume,
+        matching: find.text(ayahLabel(quran, saved.ref)),
+      ),
+      findsOneWidget,
+    );
+    await tap(tester, resume);
+    expect(ayah(saved.ref).hitTestable(), findsOneWidget);
+    expect(store.read().position, saved);
+  });
+
+  testReader(
+    'switches modes, navigates Madani pages and restores reading options',
+    (tester) async {
+      await launch(tester);
+      await tap(tester, find.byKey(const Key('surah-2')));
+      await tap(tester, find.byTooltip('عرض الصفحة'));
+      expect(find.text('صفحة ٢'), findsOneWidget);
+      await tap(tester, find.byTooltip('الصفحة التالية'));
+      expect(find.text('صفحة ٣'), findsOneWidget);
+      expect(ayah((surah: 2, ayah: 6)).hitTestable(), findsOneWidget);
+      await tap(tester, find.text('٣ / ٦٠٤'));
+      await tester.enterText(find.byType(TextFormField), '٦٠٤');
+      await tap(tester, find.text('انتقال'));
+      expect(find.text('صفحة ٦٠٤'), findsOneWidget);
+      expect(ayah((surah: 112, ayah: 1)).hitTestable(), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is IconButton && widget.tooltip == 'الصفحة التالية',
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tap(tester, find.byTooltip('خيارات القراءة'));
+      await tap(tester, find.byTooltip('تكبير الخط'));
+      await tap(tester, find.byType(SwitchListTile));
+      await restart(tester);
+      await tap(tester, find.byKey(const Key('resume-reading')));
+      expect(find.text('صفحة ٦٠٤'), findsOneWidget);
+      final first = ayah((surah: 112, ayah: 1));
+      expect(Theme.of(tester.element(first)).brightness, Brightness.dark);
+      final text = find.descendant(
+        of: first,
+        matching: find.text(quran.surah(112).ayahs.first.text),
+      );
+      expect(tester.widget<Text>(text).style?.fontSize, 32);
+      expect(tester.widget<Text>(text).textDirection, TextDirection.rtl);
+    },
+  );
+
+  testReader('keeps ayah text right to left inside a left-to-right layout', (
+    tester,
+  ) async {
+    const firstRef = (surah: 1, ayah: 1);
+    await launch(tester);
+    final context = tester.element(find.byKey(const Key('surah-1')));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: ReaderScreen(
+            quran: quran,
+            initialPosition: (ref: firstRef, mode: ReadingMode.surah),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final first = ayah(firstRef);
+    expect(Directionality.of(tester.element(first)), TextDirection.ltr);
+    final text = find.descendant(
+      of: first,
+      matching: find.text(quran.surah(1).ayahs.first.text),
+    );
+    expect(tester.widget<Text>(text).textDirection, TextDirection.rtl);
   });
 }
