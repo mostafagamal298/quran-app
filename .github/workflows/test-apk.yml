@@ -1,0 +1,29 @@
+name: Test APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Publish APK to the test-apk release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-apk
+          name: Test APK (latest)
+          body: Installable test build of the latest main branch. Android may ask you to allow installs from your browser or files app the first time.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          make_latest: true
