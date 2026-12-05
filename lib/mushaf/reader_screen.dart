@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
+import '../audio/playback.dart';
+import '../audio/recitation_controls.dart';
 import 'quran.dart';
 import 'reading_state.dart';
 import 'reading_widgets.dart';
@@ -52,6 +54,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
   }
 
+  void _followAyah(AyahRef ayah) {
+    final inCurrentView = _anchor.mode == ReadingMode.page
+        ? _quran.pageOf(ayah) == _quran.pageOf(_anchor.ref)
+        : ayah.surah == _anchor.ref.surah;
+    if (!inCurrentView) _openAt(ayah, _anchor.mode);
+  }
+
   Future<void> _choosePage(int current) async {
     final page = await showDialog<int>(
       context: context,
@@ -74,6 +83,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             children: [
               ListTile(title: Text(ayahLabel(_quran, ayah.ref))),
               ListTile(
+                leading: const Icon(Icons.play_arrow),
+                title: const Text('تشغيل الآية'),
+                onTap: () => Navigator.pop(context, _AyahAction.play),
+              ),
+              ListTile(
                 leading: Icon(
                   saved ? Icons.bookmark_remove : Icons.bookmark_add,
                 ),
@@ -92,6 +106,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
     if (!mounted || action == null) return;
     switch (action) {
+      case _AyahAction.play:
+        await ref
+            .read(recitationProvider.notifier)
+            .playAyah(_quran.surah(ayah.ref.surah), ayah.ref.ayah);
       case _AyahAction.bookmark:
         await saveReadingChange(
           context,
@@ -113,11 +131,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final page = _quran.pageOf(anchor.ref);
     final surah = _quran.surah(anchor.ref.surah);
     final ayahs = pageMode ? _quran.page(page) : surah.ayahs;
+    final playingAyah = ref.watch(
+      recitationProvider.select((audio) => audio.playingAyah),
+    );
+    ref.listen(recitationProvider.select((audio) => audio.playingAyah), (
+      _,
+      ayah,
+    ) {
+      if (ayah != null && ModalRoute.of(context)!.isActive) _followAyah(ayah);
+    });
+    ref.listen(recitationProvider.select((audio) => audio.issue), (_, issue) {
+      if (issue != null && ModalRoute.of(context)!.isCurrent) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(playbackIssueMessage(issue))));
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
         title: Text(pageMode ? 'صفحة ${arabicNumber(page)}' : surah.name),
         actions: [
+          IconButton(
+            tooltip: 'الاستماع',
+            icon: const Icon(Icons.headphones),
+            onPressed: () => showRecitationControls(
+              context,
+              _quran.surah(_visibleAyah.surah),
+              ayah: _visibleAyah.ayah,
+            ),
+          ),
           IconButton(
             tooltip: pageMode ? 'عرض السورة' : 'عرض الصفحة',
             icon: Icon(pageMode ? Icons.view_agenda_outlined : Icons.menu_book),
@@ -150,12 +192,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     key: ValueKey(anchor),
                     quran: _quran,
                     ayahs: ayahs,
+                    playingAyah: playingAyah,
                     startIndex: ayahs.indexWhere(
                       (ayah) => ayah.ref == anchor.ref,
                     ),
                     onVisibleAyah: (ayah) => _visibleAyahChanged(ayah, anchor),
                     onAyahTap: _showAyahOptions,
                   ),
+                ),
+                RecitationBar(
+                  quran: _quran,
+                  onOpen: (ayah) => _openAt(ayah, _anchor.mode),
                 ),
                 if (pageMode) ...[
                   const Divider(),
@@ -210,7 +257,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-enum _AyahAction { bookmark, copy }
+enum _AyahAction { play, bookmark, copy }
 
 class _AyahList extends ConsumerStatefulWidget {
   const _AyahList({
@@ -219,12 +266,14 @@ class _AyahList extends ConsumerStatefulWidget {
     required this.ayahs,
     required this.startIndex,
     required this.onVisibleAyah,
+    required this.playingAyah,
     required this.onAyahTap,
   });
 
   final Quran quran;
   final List<Ayah> ayahs;
   final int startIndex;
+  final AyahRef? playingAyah;
   final ValueChanged<AyahRef> onVisibleAyah;
   final ValueChanged<Ayah> onAyahTap;
 
@@ -234,12 +283,39 @@ class _AyahList extends ConsumerStatefulWidget {
 
 class _AyahListState extends ConsumerState<_AyahList> {
   final _positions = ItemPositionsListener.create();
+  final _scroll = ItemScrollController();
   int? _lastVisibleIndex;
 
   @override
   void initState() {
     super.initState();
     _positions.itemPositions.addListener(_trackPosition);
+    _revealPlayingAyah();
+  }
+
+  @override
+  void didUpdateWidget(_AyahList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.playingAyah != oldWidget.playingAyah) _revealPlayingAyah();
+  }
+
+  void _revealPlayingAyah() {
+    final active = widget.playingAyah;
+    if (active == null) return;
+    final index = widget.ayahs.indexWhere((ayah) => ayah.ref == active);
+    if (index < 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.isAttached || widget.playingAyah != active) {
+        return;
+      }
+      final visible = _positions.itemPositions.value.any(
+        (position) =>
+            position.index == index &&
+            position.itemLeadingEdge >= 0 &&
+            position.itemTrailingEdge <= 1,
+      );
+      if (!visible) _scroll.jumpTo(index: index);
+    });
   }
 
   @override
@@ -275,9 +351,11 @@ class _AyahListState extends ConsumerState<_AyahList> {
       itemCount: widget.ayahs.length,
       initialScrollIndex: widget.startIndex,
       itemPositionsListener: _positions,
+      itemScrollController: _scroll,
       itemBuilder: (context, index) {
         final ayah = widget.ayahs[index];
         final opening = ayah.opening;
+        final playing = ayah.ref == widget.playingAyah;
         return Column(
           children: [
             if (index == 0 || ayah.ref.ayah == 1)
@@ -314,43 +392,57 @@ class _AyahListState extends ConsumerState<_AyahList> {
               ),
             Semantics(
               button: true,
-              child: InkWell(
-                key: ValueKey(ayah.ref),
-                onTap: () => widget.onAyahTap(ayah),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'الآية ${arabicNumber(ayah.ref.ayah)}',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: theme.colorScheme.primary,
+              selected: playing,
+              child: Material(
+                type: playing ? MaterialType.canvas : MaterialType.transparency,
+                color: playing ? theme.colorScheme.secondaryContainer : null,
+                child: InkWell(
+                  key: ValueKey(ayah.ref),
+                  onTap: () => widget.onAyahTap(ayah),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'الآية ${arabicNumber(ayah.ref.ayah)}',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
-                          ),
-                          if (saved.contains(ayah.ref)) ...[
-                            const SizedBox(width: 6),
-                            Icon(
-                              Icons.bookmark,
-                              size: 16,
-                              color: theme.colorScheme.primary,
-                              semanticLabel: 'علامة محفوظة',
-                            ),
+                            if (playing) ...[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.volume_up,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                                semanticLabel: 'الآية قيد التلاوة',
+                              ),
+                            ],
+                            if (saved.contains(ayah.ref)) ...[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.bookmark,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                                semanticLabel: 'علامة محفوظة',
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                      Text(
-                        ayah.text,
-                        style: textStyle,
-                        textDirection: TextDirection.rtl,
-                        textAlign: TextAlign.right,
-                      ),
-                    ],
+                        ),
+                        Text(
+                          ayah.text,
+                          style: textStyle,
+                          textDirection: TextDirection.rtl,
+                          textAlign: TextAlign.right,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
