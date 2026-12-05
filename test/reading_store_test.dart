@@ -1,6 +1,9 @@
 import 'dart:io';
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:quran_app/mushaf/reading_state.dart';
 
 void main() {
@@ -50,5 +53,42 @@ void main() {
 
     await reopen();
     expect(store.read().position, latest);
+  });
+
+  test('defaults to light and persists all three theme choices', () async {
+    expect(store.read().themeMode, ThemeMode.light);
+
+    for (final mode in ThemeMode.values) {
+      await store.setThemeMode(mode);
+      await reopen();
+      expect(store.read().themeMode, mode);
+    }
+  });
+
+  for (final (nightMode, themeMode) in [
+    (true, ThemeMode.dark),
+    (false, ThemeMode.light),
+  ]) {
+    test('migrates nightMode=$nightMode to ${themeMode.name}', () async {
+      final legacyBox = Hive.box<dynamic>('mushaf');
+      await legacyBox.put('nightMode', nightMode);
+
+      await reopen();
+      expect(store.read().themeMode, themeMode);
+      final migratedBox = Hive.box<dynamic>('mushaf');
+      expect(migratedBox.get('themeMode'), themeMode.name);
+      expect(migratedBox.containsKey('nightMode'), isFalse);
+
+      await reopen();
+      expect(store.read().themeMode, themeMode);
+    });
+  }
+
+  test('keeps the saved theme when a legacy key is still present', () async {
+    await store.setThemeMode(ThemeMode.system);
+    await Hive.box<dynamic>('mushaf').put('nightMode', true);
+
+    await reopen();
+    expect(store.read().themeMode, ThemeMode.system);
   });
 }

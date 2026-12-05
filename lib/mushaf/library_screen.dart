@@ -18,6 +18,12 @@ import 'search_screen.dart';
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key, required this.quran});
 
+  static const _themeLabels = {
+    ThemeMode.light: 'فاتح',
+    ThemeMode.dark: 'غامق',
+    ThemeMode.system: 'حسب نظام الجهاز',
+  };
+
   final Quran quran;
 
   @override
@@ -29,6 +35,9 @@ class LibraryScreen extends ConsumerWidget {
         ? lastRead
         : null;
     final theme = Theme.of(context);
+    final themeMode = ref.watch(
+      readingProvider.select((state) => state.themeMode),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -51,6 +60,22 @@ class LibraryScreen extends ConsumerWidget {
                 builder: (_) => _BookmarksScreen(quran: quran),
               ),
             ),
+          ),
+          PopupMenuButton<ThemeMode>(
+            tooltip: 'مظهر التطبيق',
+            icon: const Icon(Icons.brightness_6_outlined),
+            onSelected: (mode) => saveReadingChange(
+              context,
+              ref.read(readingProvider.notifier).setThemeMode(mode),
+            ),
+            itemBuilder: (_) => [
+              for (final option in _themeLabels.entries)
+                CheckedPopupMenuItem(
+                  value: option.key,
+                  checked: option.key == themeMode,
+                  child: Text(option.value),
+                ),
+            ],
           ),
           IconButton(
             tooltip: 'حول التطبيق',

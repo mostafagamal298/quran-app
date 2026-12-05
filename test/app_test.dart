@@ -77,6 +77,76 @@ void main() {
     });
   }
 
+  testReader('selects dark from the library theme menu', (tester) async {
+    await launch(tester);
+    final home = find.byKey(const Key('surah-1'));
+    final menu = find.byTooltip('مظهر التطبيق');
+    final options = find.byType(CheckedPopupMenuItem<ThemeMode>);
+    expect(Theme.of(tester.element(home)).brightness, Brightness.light);
+
+    await tap(tester, menu);
+    expect(find.text('فاتح'), findsOneWidget);
+    expect(find.text('حسب نظام الجهاز'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<CheckedPopupMenuItem<ThemeMode>>(options)
+          .singleWhere((item) => item.checked)
+          .value,
+      ThemeMode.light,
+    );
+    await tap(
+      tester,
+      find.widgetWithText(CheckedPopupMenuItem<ThemeMode>, 'غامق'),
+    );
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    expect(Theme.of(tester.element(home)).brightness, Brightness.dark);
+
+    await tap(tester, menu);
+    expect(
+      tester
+          .widgetList<CheckedPopupMenuItem<ThemeMode>>(options)
+          .singleWhere((item) => item.checked)
+          .value,
+      ThemeMode.dark,
+    );
+  });
+
+  testReader('reader tracks system brightness and can override it', (
+    tester,
+  ) async {
+    final platform = tester.binding.platformDispatcher;
+    platform.platformBrightnessTestValue = Brightness.light;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    await launch(tester);
+    await tap(tester, find.byTooltip('مظهر التطبيق'));
+    await tap(
+      tester,
+      find.widgetWithText(CheckedPopupMenuItem<ThemeMode>, 'حسب نظام الجهاز'),
+    );
+    expect(store.read().themeMode, ThemeMode.system);
+
+    await tap(tester, find.byKey(const Key('surah-1')));
+    await tap(tester, find.byTooltip('خيارات القراءة'));
+    final toggle = find.byType(SwitchListTile);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+
+    platform.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+
+    await tap(tester, toggle);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(store.read().themeMode, ThemeMode.light);
+
+    platform.platformBrightnessTestValue = Brightness.light;
+    await tap(tester, toggle);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(store.read().themeMode, ThemeMode.dark);
+  });
+
   testReader('opens the exact daily ayah from the library card', (
     tester,
   ) async {
