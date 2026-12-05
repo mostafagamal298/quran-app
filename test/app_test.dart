@@ -12,6 +12,7 @@ import 'package:quran_app/mushaf/quran.dart';
 import 'package:quran_app/mushaf/reader_screen.dart';
 import 'package:quran_app/mushaf/reading_state.dart';
 import 'package:quran_app/mushaf/reading_widgets.dart';
+import 'package:quran_app/mushaf/tafsir.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -250,6 +251,47 @@ void main() {
       find.descendant(of: ayah(first), matching: find.byIcon(Icons.volume_up)),
       findsOneWidget,
     );
+  });
+
+  testReader('search opens an ayah in context and finds surah names', (
+    tester,
+  ) async {
+    const result = (surah: 2, ayah: 255);
+    await launch(tester);
+    await tap(tester, find.byTooltip('البحث'));
+    await tester.enterText(find.byType(TextField), 'لا تأخذه سنة ولا نوم');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(ayahLabel(quran, result)));
+    expect(ayah(result).hitTestable(), findsOneWidget);
+
+    await tap(tester, find.byType(BackButton));
+    await tester.enterText(find.byType(TextField), 'الاخلاص');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(quran.surah(112).name));
+    expect(ayah((surah: 112, ayah: 1)).hitTestable(), findsOneWidget);
+  });
+
+  testReader('opens Tafsir from the reader and the selected ayah options', (
+    tester,
+  ) async {
+    const first = (surah: 1, ayah: 1);
+    const second = (surah: 1, ayah: 2);
+    final tafsir = await Tafsir.load(rootBundle);
+    await launch(tester);
+    await tap(tester, find.byTooltip('حول التطبيق'));
+    expect(find.textContaining(Tafsir.publisher), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+
+    await tap(tester, find.byKey(const Key('surah-1')));
+    await tap(tester, find.byTooltip('تفسير الآية الظاهرة'));
+    expect(find.text(ayahLabel(quran, first)), findsOneWidget);
+    expect(find.text(tafsir.entries[first]!), findsOneWidget);
+
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, ayah(second));
+    await tap(tester, find.text('تفسير الآية'));
+    expect(find.text(ayahLabel(quran, second)), findsOneWidget);
+    expect(find.text(tafsir.entries[second]!), findsOneWidget);
   });
 }
 

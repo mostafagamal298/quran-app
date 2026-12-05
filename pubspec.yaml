@@ -30,6 +30,7 @@ flutter:
   assets:
     - data/quran-uthmani-numbered.txt
     - data/mushaf-metadata.json
+    - data/tafsir-al-muyassar.json
     - data/fonts/OFL.txt
   fonts:
     - family: Amiri Quran
