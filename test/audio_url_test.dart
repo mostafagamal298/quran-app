@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_app/audio/reciter.dart';
+import 'package:quran_app/mushaf/quran.dart';
 
 void main() {
   const everyAyahReciters = {
@@ -39,12 +40,27 @@ void main() {
       'https://cdn.mp3quran.net/audio/hazza-balushi/r1/112.mp3',
     );
     expect(
-      reciter.ayahTimingsUrl(112).toString(),
-      'https://api-staging.mp3quran.net/v4/recitations/hazza-balushi/r1/surahs/112/ayah-timings',
+      reciter.ayahTimingsUrl(1).toString(),
+      'https://api.mp3quran.net/v4/recitations/hazza-balushi/r1/surahs/1/ayah-timings',
     );
     expect(reciter.ayahAudioUrl((surah: 112, ayah: 2)), isNull);
     expect(reciter.hasSurah(2), isFalse);
     expect(reciter.surahAudioUrl(2), isNull);
     expect(reciter.ayahTimingsUrl(2), isNull);
   });
+
+  test(
+    'Hazaa has 91 recorded surahs and excludes the redirect for surah 33',
+    () {
+      const reciter = Reciter.hazaa;
+      final surahs = Iterable<int>.generate(
+        Quran.surahCount,
+        (index) => index + 1,
+      );
+
+      expect(reciter.hasSurah(33), isFalse);
+      expect(reciter.surahAudioUrl(33), isNull);
+      expect(surahs.where(reciter.hasSurah), hasLength(91));
+    },
+  );
 }

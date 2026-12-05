@@ -34,7 +34,6 @@ enum Reciter {
     30,
     31,
     32,
-    33,
     34,
     35,
     36,
@@ -86,7 +85,7 @@ enum Reciter {
   Uri? ayahTimingsUrl(int surah) => surahAudioUrl(surah) == null
       ? null
       : Uri.https(
-          'api-staging.mp3quran.net',
+          'api.mp3quran.net',
           '/v4/recitations/hazza-balushi/r1/surahs/$surah/ayah-timings',
         );
 
