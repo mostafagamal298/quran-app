@@ -8,6 +8,8 @@ import 'quran.dart';
 import 'reader_screen.dart';
 import 'reading_state.dart';
 import 'reading_widgets.dart';
+import 'search_screen.dart';
+import 'tafsir_screen.dart';
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key, required this.quran});
@@ -29,6 +31,15 @@ class LibraryScreen extends ConsumerWidget {
         title: const Text('نور القرآن'),
         actions: [
           IconButton(
+            tooltip: 'البحث',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SearchScreen(quran: quran),
+              ),
+            ),
+          ),
+          IconButton(
             tooltip: 'العلامات',
             icon: const Icon(Icons.bookmarks_outlined),
             onPressed: () => Navigator.of(context).push(
@@ -37,14 +48,23 @@ class LibraryScreen extends ConsumerWidget {
               ),
             ),
           ),
+          IconButton(
+            tooltip: 'حول التطبيق',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const _AboutScreen()),
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: RecitationBar(
           quran: quran,
-          onOpen: (ayah) =>
-              _openReader(context, quran, (ref: ayah, mode: ReadingMode.surah)),
+          onOpen: (ayah) => ReaderScreen.open(context, quran, (
+            ref: ayah,
+            mode: ReadingMode.surah,
+          )),
         ),
       ),
       body: SafeArea(
@@ -70,13 +90,14 @@ class LibraryScreen extends ConsumerWidget {
                               title: const Text('متابعة القراءة'),
                               subtitle: Text(ayahLabel(quran, resume.ref)),
                               trailing: const Icon(Icons.chevron_right),
-                              onTap: () => _openReader(context, quran, resume),
+                              onTap: () =>
+                                  ReaderScreen.open(context, quran, resume),
                             ),
                           ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.auto_stories_outlined),
                           label: const Text('تصفح صفحات المصحف'),
-                          onPressed: () => _openReader(context, quran, (
+                          onPressed: () => ReaderScreen.open(context, quran, (
                             ref: resume?.ref ?? quran.page(1).first.ref,
                             mode: ReadingMode.page,
                           )),
@@ -104,7 +125,7 @@ class LibraryScreen extends ConsumerWidget {
                           title: Text(surah.name),
                           subtitle: Text(ayahCountLabel(surah.ayahs.length)),
                           trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _openReader(context, quran, (
+                          onTap: () => ReaderScreen.open(context, quran, (
                             ref: surah.ayahs.first.ref,
                             mode: ReadingMode.surah,
                           )),
@@ -182,7 +203,7 @@ class _BookmarksScreen extends ConsumerWidget {
                         subtitle: Text(
                           'صفحة ${arabicNumber(quran.pageOf(ayah))}',
                         ),
-                        onTap: () => _openReader(context, quran, (
+                        onTap: () => ReaderScreen.open(context, quran, (
                           ref: ayah,
                           mode: ReadingMode.surah,
                         )),
@@ -206,10 +227,25 @@ class _BookmarksScreen extends ConsumerWidget {
   }
 }
 
-void _openReader(BuildContext context, Quran quran, ReadingPosition position) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ReaderScreen(quran: quran, initialPosition: position),
-    ),
-  );
+class _AboutScreen extends StatelessWidget {
+  const _AboutScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('حول التطبيق')),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [TafsirCredit()],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

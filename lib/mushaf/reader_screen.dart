@@ -11,6 +11,7 @@ import '../audio/recitation_controls.dart';
 import 'quran.dart';
 import 'reading_state.dart';
 import 'reading_widgets.dart';
+import 'tafsir_screen.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({
@@ -21,6 +22,16 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
   final Quran quran;
   final ReadingPosition initialPosition;
+
+  static Future<void> open(
+    BuildContext context,
+    Quran quran,
+    ReadingPosition position,
+  ) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ReaderScreen(quran: quran, initialPosition: position),
+    ),
+  );
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -71,6 +82,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
+  Future<void> _showTafsir(AyahRef ayah) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => TafsirScreen(
+        quran: _quran,
+        ayah: _quran.surah(ayah.surah).ayahs[ayah.ayah - 1],
+      ),
+    ),
+  );
+
   Future<void> _showAyahOptions(Ayah ayah) async {
     final saved = ref.read(readingProvider).bookmarks.contains(ayah.ref);
     final action = await showModalBottomSheet<_AyahAction>(
@@ -86,6 +106,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 leading: const Icon(Icons.play_arrow),
                 title: const Text('تشغيل الآية'),
                 onTap: () => Navigator.pop(context, _AyahAction.play),
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: const Text('تفسير الآية'),
+                onTap: () => Navigator.pop(context, _AyahAction.tafsir),
               ),
               ListTile(
                 leading: Icon(
@@ -110,6 +135,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         await ref
             .read(recitationProvider.notifier)
             .playAyah(_quran.surah(ayah.ref.surah), ayah.ref.ayah);
+      case _AyahAction.tafsir:
+        await _showTafsir(ayah.ref);
       case _AyahAction.bookmark:
         await saveReadingChange(
           context,
@@ -151,6 +178,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       appBar: AppBar(
         title: Text(pageMode ? 'صفحة ${arabicNumber(page)}' : surah.name),
         actions: [
+          IconButton(
+            tooltip: 'تفسير الآية الظاهرة',
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: () => _showTafsir(_visibleAyah),
+          ),
           IconButton(
             tooltip: 'الاستماع',
             icon: const Icon(Icons.headphones),
@@ -257,7 +289,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-enum _AyahAction { play, bookmark, copy }
+enum _AyahAction { play, tafsir, bookmark, copy }
 
 class _AyahList extends ConsumerStatefulWidget {
   const _AyahList({
