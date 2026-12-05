@@ -531,9 +531,13 @@ class _ReadingOptions extends ConsumerWidget {
             SwitchListTile(
               title: const Text('الوضع الليلي'),
               secondary: const Icon(Icons.dark_mode_outlined),
-              value: state.nightMode,
-              onChanged: (enabled) =>
-                  saveReadingChange(context, controller.setNightMode(enabled)),
+              value: Theme.of(context).brightness == Brightness.dark,
+              onChanged: (enabled) => saveReadingChange(
+                context,
+                controller.setThemeMode(
+                  enabled ? ThemeMode.dark : ThemeMode.light,
+                ),
+              ),
             ),
           ],
         ),

@@ -33,9 +33,9 @@ class QuranApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final quran = ref.watch(quranProvider);
     final store = ref.watch(readingStoreProvider);
-    final nightMode =
-        store.hasValue &&
-        ref.watch(readingProvider.select((state) => state.nightMode));
+    final themeMode = store.hasValue
+        ? ref.watch(readingProvider.select((state) => state.themeMode))
+        : ThemeMode.light;
     final failed = quran.hasError || store.hasError;
 
     return MaterialApp(
@@ -47,7 +47,7 @@ class QuranApp extends ConsumerWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
-      themeMode: nightMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: themeMode,
       home: quran.hasValue && store.hasValue
           ? WorshipLifecycle(child: LibraryScreen(quran: quran.requireValue))
           : Scaffold(

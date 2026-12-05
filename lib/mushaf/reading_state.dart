@@ -1,5 +1,7 @@
 import 'dart:async';
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
@@ -16,7 +18,7 @@ class ReadingState {
     required this.position,
     required this.bookmarks,
     required this.fontSize,
-    required this.nightMode,
+    required this.themeMode,
   });
 
   static const minFontSize = 22.0;
@@ -25,7 +27,7 @@ class ReadingState {
   final ReadingPosition? position;
   final Set<AyahRef> bookmarks;
   final double fontSize;
-  final bool nightMode;
+  final ThemeMode themeMode;
 }
 
 class ReadingStore {
@@ -34,12 +36,27 @@ class ReadingStore {
   static const _positionKey = 'lastRead';
   static const _bookmarkPrefix = 'bookmark:';
   static const _fontSizeKey = 'fontSize';
-  static const _nightModeKey = 'nightMode';
+  static const _themeModeKey = 'themeMode';
+  static const _legacyNightModeKey = 'nightMode';
   final Box<dynamic> _box;
 
   static Future<ReadingStore> open(String directory) async {
     final box = await Hive.openBox<dynamic>('mushaf', path: directory);
-    return ReadingStore._(box);
+    final store = ReadingStore._(box);
+    try {
+      if (box.get(_legacyNightModeKey) case final bool nightMode) {
+        if (!box.containsKey(_themeModeKey)) {
+          await store.setThemeMode(
+            nightMode ? ThemeMode.dark : ThemeMode.light,
+          );
+        }
+        await box.delete(_legacyNightModeKey);
+      }
+      return store;
+    } catch (_) {
+      await store.close();
+      rethrow;
+    }
   }
 
   ReadingState read() {
@@ -53,6 +70,7 @@ class ReadingStore {
         .map((key) => _decodeRef(key.substring(_bookmarkPrefix.length)))
         .nonNulls;
     final storedSize = _box.get(_fontSizeKey);
+    final storedTheme = _box.get(_themeModeKey);
     return ReadingState(
       position: positionRef == null
           ? null
@@ -68,7 +86,10 @@ class ReadingStore {
                 .clamp(ReadingState.minFontSize, ReadingState.maxFontSize)
                 .toDouble()
           : 30,
-      nightMode: _box.get(_nightModeKey) == true,
+      themeMode: ThemeMode.values.firstWhere(
+        (mode) => mode.name == storedTheme,
+        orElse: () => ThemeMode.light,
+      ),
     );
   }
 
@@ -81,7 +102,8 @@ class ReadingStore {
   }
 
   Future<void> setFontSize(double size) => _box.put(_fontSizeKey, size);
-  Future<void> setNightMode(bool enabled) => _box.put(_nightModeKey, enabled);
+  Future<void> setThemeMode(ThemeMode mode) =>
+      _box.put(_themeModeKey, mode.name);
   Future<void> close() => _box.close();
 
   static String _encodeRef(AyahRef ref) => '${ref.surah}:${ref.ayah}';
@@ -130,8 +152,7 @@ class ReadingController extends Notifier<ReadingState> {
 
   Future<void> setFontSize(double size) => _save(_store.setFontSize(size));
 
-  Future<void> setNightMode(bool enabled) =>
-      _save(_store.setNightMode(enabled));
+  Future<void> setThemeMode(ThemeMode mode) => _save(_store.setThemeMode(mode));
 
   Future<void> _save(Future<void> write) async {
     // Hive applies writes to its in-memory state immediately and rolls them
