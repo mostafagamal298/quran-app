@@ -1,18 +1,51 @@
 import '../mushaf/quran.dart';
 
 enum Reciter {
-  alafasy('مشاري راشد العفاسي', 'Alafasy_128kbps'),
-  husary('محمود خليل الحصري', 'Husary_128kbps'),
-  minshawi('محمد صديق المنشاوي', 'Minshawy_Murattal_128kbps'),
-  hazaa('هزاع البلوشي');
+  alafasy.everyAyah('مشاري راشد العفاسي', 'Alafasy_128kbps'),
+  husary.everyAyah('محمود خليل الحصري', 'Husary_128kbps'),
+  minshawi.everyAyah('محمد صديق المنشاوي', 'Minshawy_Murattal_128kbps'),
+  hazaa.mp3Quran(
+    'هزاع البلوشي',
+    cdnSlug: 'hazza-balushi/r1',
+    timingsSlug: 'hazza-balushi/r1',
+    surahSubset: _hazaaSurahs,
+  ),
+  maher.everyAyah('ماهر المعيقلي', 'MaherAlMuaiqly128kbps'),
+  qatami.mp3Quran(
+    'ناصر القطامي',
+    cdnSlug: 'nasser-qatami/r1',
+    timingsSlug: 'nasser-qatami/r1',
+  ),
+  badr.mp3Quran(
+    'بدر التركي',
+    cdnSlug: 'badr-turki/r1',
+    timingsSlug: 'badr-turki/r1',
+  );
 
-  const Reciter(this.label, [this.everyAyahDirectory]);
+  const Reciter.everyAyah(this.label, String this.everyAyahDirectory)
+    : _cdnSlug = null,
+      _timingsSlug = null,
+      _surahSubset = null;
+
+  const Reciter.mp3Quran(
+    this.label, {
+    required String this._cdnSlug,
+    required String this._timingsSlug,
+    this._surahSubset,
+  }) : everyAyahDirectory = null;
 
   final String label;
   final String? everyAyahDirectory;
+  final String? _cdnSlug;
+  final String? _timingsSlug;
+  final Set<int>? _surahSubset;
 
   bool get hasAyahFiles => everyAyahDirectory != null;
   String get source => hasAyahFiles ? 'EveryAyah.com' : 'MP3Quran.net';
+
+  static final _allSurahs = Set<int>.unmodifiable(
+    Iterable<int>.generate(Quran.surahCount, (index) => index + 1),
+  );
 
   // MP3Quran's published Hafs recording is a partial collection.
   static const _hazaaSurahs = {
@@ -59,12 +92,57 @@ enum Reciter {
     57,
     61,
     63,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
   };
 
-  bool hasSurah(int surah) =>
-      surah >= 1 &&
-      surah <= Quran.surahCount &&
-      (hasAyahFiles || _hazaaSurahs.contains(surah) || surah >= 67);
+  bool hasSurah(int surah) => (_surahSubset ?? _allSurahs).contains(surah);
 
   Uri? ayahAudioUrl(AyahRef ayah) {
     final directory = everyAyahDirectory;
@@ -75,19 +153,20 @@ enum Reciter {
     );
   }
 
-  Uri? surahAudioUrl(int surah) => hasAyahFiles || !hasSurah(surah)
-      ? null
-      : Uri.https(
-          'cdn.mp3quran.net',
-          '/audio/hazza-balushi/r1/${_pad(surah)}.mp3',
-        );
+  Uri? surahAudioUrl(int surah) {
+    final slug = _cdnSlug;
+    if (slug == null || !hasSurah(surah)) return null;
+    return Uri.https('cdn.mp3quran.net', '/audio/$slug/${_pad(surah)}.mp3');
+  }
 
-  Uri? ayahTimingsUrl(int surah) => surahAudioUrl(surah) == null
-      ? null
-      : Uri.https(
-          'api.mp3quran.net',
-          '/v4/recitations/hazza-balushi/r1/surahs/$surah/ayah-timings',
-        );
+  Uri? ayahTimingsUrl(int surah) {
+    final slug = _timingsSlug;
+    if (slug == null || !hasSurah(surah)) return null;
+    return Uri.https(
+      'api.mp3quran.net',
+      '/v4/recitations/$slug/surahs/$surah/ayah-timings',
+    );
+  }
 
   static String _pad(int number) => number.toString().padLeft(3, '0');
 }
