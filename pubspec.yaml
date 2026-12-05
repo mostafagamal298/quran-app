@@ -7,12 +7,15 @@ environment:
   sdk: ^3.14.2
 
 dependencies:
+  audio_session: ^0.2.4
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: 3.4.3
   hive: ^2.2.3
+  just_audio: ^0.10.6
+  just_audio_background: ^0.0.1-beta.17
   path_provider: ^2.1.6
   scrollable_positioned_list: ^0.3.8
   url_launcher: ^6.3.2

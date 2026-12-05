@@ -5,15 +5,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import 'mushaf/library_screen.dart';
 import 'mushaf/reading_state.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('data/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['Amiri Quran'], license);
   });
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.example.quran_app.recitation',
+    androidNotificationChannelName: 'تلاوة القرآن',
+    androidNotificationOngoing: true,
+    androidStopForegroundOnPause: false,
+  );
   runApp(const ProviderScope(child: QuranApp()));
 }
 

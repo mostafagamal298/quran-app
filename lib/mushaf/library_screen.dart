@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../audio/recitation_controls.dart';
 import 'quran.dart';
 import 'reader_screen.dart';
 import 'reading_state.dart';
@@ -37,6 +38,14 @@ class LibraryScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: RecitationBar(
+          quran: quran,
+          onOpen: (ayah) =>
+              _openReader(context, quran, (ref: ayah, mode: ReadingMode.surah)),
+        ),
       ),
       body: SafeArea(
         top: false,

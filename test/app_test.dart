@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_app/audio/playback.dart';
+import 'package:quran_app/audio/reciter.dart';
 import 'package:quran_app/main.dart';
 import 'package:quran_app/mushaf/quran.dart';
 import 'package:quran_app/mushaf/reader_screen.dart';
@@ -27,10 +29,17 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  Future<void> launch(WidgetTester tester) async {
+  Future<void> launch(
+    WidgetTester tester, {
+    RecitationController? recitation,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [readingStoreProvider.overrideWith((ref) async => store)],
+        overrides: [
+          readingStoreProvider.overrideWith((ref) async => store),
+          if (recitation != null)
+            recitationProvider.overrideWith(() => recitation),
+        ],
         child: const QuranApp(),
       ),
     );
@@ -214,4 +223,43 @@ void main() {
     );
     expect(tester.widget<Text>(text).textDirection, TextDirection.rtl);
   });
+
+  testReader('follows and highlights the playing ayah in both reader modes', (
+    tester,
+  ) async {
+    final player = _TestRecitationController();
+    await launch(tester, recitation: player);
+    await tap(tester, find.byKey(const Key('surah-2')));
+
+    const later = (surah: 2, ayah: 180);
+    player.moveTo(later);
+    await tester.pumpAndSettle();
+    expect(ayah(later).hitTestable(), findsOneWidget);
+    expect(
+      find.descendant(of: ayah(later), matching: find.byIcon(Icons.volume_up)),
+      findsOneWidget,
+    );
+
+    await tap(tester, find.byTooltip('عرض الصفحة'));
+    const first = (surah: 2, ayah: 1);
+    player.moveTo(first);
+    await tester.pumpAndSettle();
+    expect(find.text('صفحة ٢'), findsOneWidget);
+    expect(ayah(first).hitTestable(), findsOneWidget);
+    expect(
+      find.descendant(of: ayah(first), matching: find.byIcon(Icons.volume_up)),
+      findsOneWidget,
+    );
+  });
+}
+
+class _TestRecitationController extends RecitationController {
+  void moveTo(AyahRef ayah) {
+    state = RecitationState(
+      activeReciter: Reciter.alafasy,
+      activeSurah: ayah.surah,
+      playing: true,
+      currentAyah: ayah,
+    );
+  }
 }
