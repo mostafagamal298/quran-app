@@ -1,21 +1,77 @@
-// Keep the SDK-provided Material library to avoid an external UI dependency.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'mushaf/library_screen.dart';
+import 'mushaf/reading_state.dart';
 
 void main() {
-  runApp(const QuranApp());
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString('data/fonts/OFL.txt');
+    yield LicenseEntryWithLineBreaks(['Amiri Quran'], license);
+  });
+  runApp(const ProviderScope(child: QuranApp()));
 }
 
-class QuranApp extends StatelessWidget {
+class QuranApp extends ConsumerWidget {
   const QuranApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quran = ref.watch(quranProvider);
+    final store = ref.watch(readingStoreProvider);
+    final nightMode =
+        store.hasValue &&
+        ref.watch(readingProvider.select((state) => state.nightMode));
+    final failed = quran.hasError || store.hasError;
+
+    return MaterialApp(
       title: 'نور القرآن',
-      home: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(body: Center(child: Text('نور القرآن'))),
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      themeMode: nightMode ? ThemeMode.dark : ThemeMode.light,
+      home: quran.hasValue && store.hasValue
+          ? LibraryScreen(quran: quran.requireValue)
+          : Scaffold(
+              appBar: AppBar(title: const Text('نور القرآن')),
+              body: Center(
+                child: failed
+                    ? FilledButton.icon(
+                        onPressed: () {
+                          if (quran.hasError) ref.invalidate(quranProvider);
+                          if (store.hasError) {
+                            ref.invalidate(readingStoreProvider);
+                          }
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('تعذّر فتح المصحف. إعادة المحاولة'),
+                      )
+                    : const CircularProgressIndicator(),
+              ),
+            ),
+    );
+  }
+
+  static ThemeData _theme(Brightness brightness) {
+    final colors = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF28584A),
+      brightness: brightness,
+      surface: brightness == Brightness.light
+          ? const Color(0xFFFCF8EF)
+          : const Color(0xFF151C19),
+    );
+    return ThemeData(
+      colorScheme: colors,
+      appBarTheme: AppBarTheme(backgroundColor: colors.surface),
+      dividerTheme: DividerThemeData(
+        color: colors.outlineVariant,
+        space: 1,
+        thickness: 1,
       ),
     );
   }

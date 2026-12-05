@@ -9,6 +9,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_riverpod: ^3.5.0
+  hive: ^2.2.3
+  material_ui: ^1.12.0
+  path_provider: ^2.1.6
+  scrollable_positioned_list: ^0.3.8
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -19,3 +25,9 @@ flutter:
   uses-material-design: true
   assets:
     - data/quran-uthmani-numbered.txt
+    - data/mushaf-metadata.json
+    - data/fonts/OFL.txt
+  fonts:
+    - family: Amiri Quran
+      fonts:
+        - asset: data/fonts/AmiriQuran.ttf
