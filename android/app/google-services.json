@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "187471590610",
+    "project_id": "noor-quran-e5772",
+    "storage_bucket": "noor-quran-e5772.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:187471590610:android:095511001477db821ba90b",
+        "android_client_info": {
+          "package_name": "com.example.quran_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC99vZy97nr2mZG8jBVQPKlQ8GCDmSfF1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
