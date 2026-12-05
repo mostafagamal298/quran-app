@@ -61,16 +61,6 @@ class AdhkarScreen extends ConsumerWidget {
   }
 }
 
-class AdhkarCredit extends ConsumerWidget {
-  const AdhkarCredit({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final library = ref.watch(adhkarLibraryProvider);
-    return library.hasValue ? _Credit(library.requireValue) : const SizedBox();
-  }
-}
-
 class _Credit extends StatelessWidget {
   const _Credit(this.library);
 
