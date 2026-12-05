@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
+// Keep the SDK-provided Material library to avoid an external UI dependency.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'mushaf/library_screen.dart';
 import 'mushaf/reading_state.dart';
@@ -31,6 +34,7 @@ class QuranApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
+      // ignore: deprecated_member_use
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
