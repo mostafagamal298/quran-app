@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../app_analytics.dart';
 import '../mushaf/quran.dart';
 import 'ayah_timing.dart';
 import 'reciter.dart';
@@ -75,9 +76,10 @@ class AudioDownloadIndex {
 }
 
 final audioLibraryProvider = FutureProvider<AudioLibrary>((ref) async {
+  final analytics = ref.read(analyticsProvider);
   final documents = await getApplicationDocumentsDirectory();
   final index = await AudioDownloadIndex.open(documents);
-  final library = AudioLibrary(index);
+  final library = AudioLibrary(index, analytics: analytics);
   if (ref.mounted) {
     ref.onDispose(() => unawaited(library.close()));
   } else {
@@ -87,10 +89,11 @@ final audioLibraryProvider = FutureProvider<AudioLibrary>((ref) async {
 });
 
 class AudioLibrary extends ChangeNotifier {
-  AudioLibrary(this.index)
+  AudioLibrary(this.index, {this._analytics = const AppAnalytics()})
     : _http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
 
   final AudioDownloadIndex index;
+  final AppAnalytics _analytics;
   final HttpClient _http;
   final _downloads = <AudioDownloadKey, Future<void>>{};
 
@@ -195,6 +198,7 @@ class AudioLibrary extends ChangeNotifier {
     } finally {
       if (await staging.exists()) await staging.delete(recursive: true);
     }
+    unawaited(_analytics.surahDownloaded(surah.number));
   }
 
   Future<void> _saveFile(Uri url, Directory directory, int? ayah) async {

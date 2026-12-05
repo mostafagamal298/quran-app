@@ -96,7 +96,10 @@ class _PrayerSettingsViewState extends ConsumerState<_PrayerSettingsView> {
               icon: const Icon(Icons.explore_outlined),
               label: const Text('اتجاه القبلة'),
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const QiblaScreen()),
+                MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: 'qibla'),
+                  builder: (_) => const QiblaScreen(),
+                ),
               ),
             ),
             const SizedBox(height: 20),

@@ -29,6 +29,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
     ReadingPosition position,
   ) => Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'reader'),
       builder: (_) => ReaderScreen(quran: quran, initialPosition: position),
     ),
   );
@@ -84,6 +85,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   Future<void> _showTafsir(AyahRef ayah) => Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'tafsir'),
       builder: (_) => TafsirScreen(
         quran: _quran,
         ayah: _quran.surah(ayah.surah).ayahs[ayah.ayah - 1],

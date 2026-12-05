@@ -48,6 +48,7 @@ class LibraryScreen extends ConsumerWidget {
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'search'),
                 builder: (_) => SearchScreen(quran: quran),
               ),
             ),
@@ -57,6 +58,7 @@ class LibraryScreen extends ConsumerWidget {
             icon: const Icon(Icons.bookmarks_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'bookmarks'),
                 builder: (_) => _BookmarksScreen(quran: quran),
               ),
             ),
@@ -81,7 +83,10 @@ class LibraryScreen extends ConsumerWidget {
             tooltip: 'حول التطبيق',
             icon: const Icon(Icons.info_outline),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'about'),
+                builder: (_) => const AboutScreen(),
+              ),
             ),
           ),
         ],
@@ -140,6 +145,7 @@ class LibraryScreen extends ConsumerWidget {
                               label: const Text('الأذكار'),
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
+                                  settings: const RouteSettings(name: 'adhkar'),
                                   builder: (_) => AdhkarScreen(quran: quran),
                                 ),
                               ),
@@ -149,6 +155,7 @@ class LibraryScreen extends ConsumerWidget {
                               label: const Text('مواقيت الصلاة والقبلة'),
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
+                                  settings: const RouteSettings(name: 'prayer'),
                                   builder: (_) => const PrayerScreen(),
                                 ),
                               ),
