@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+// Keep the SDK-provided Material library to avoid an external UI dependency.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 void main() {
   runApp(const QuranApp());
