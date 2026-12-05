@@ -319,6 +319,23 @@ void main() {
     expect(ayah((surah: 112, ayah: 1)).hitTestable(), findsOneWidget);
   });
 
+  testReader('opens About from the library and shows the developer credit', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tap(tester, find.byTooltip('حول التطبيق'));
+
+    final credit = find.text('تطوير: المهندس مصطفى جمال');
+    expect(credit.hitTestable(), findsOneWidget);
+    expect(Directionality.of(tester.element(credit)), TextDirection.rtl);
+    expect(find.text('الإصدار 1.0.0'), findsOneWidget);
+    expect(find.text('المصادر'), findsOneWidget);
+    expect(find.textContaining(Tafsir.publisher), findsOneWidget);
+
+    await tap(tester, find.byType(BackButton));
+    expect(find.byKey(const Key('surah-1')), findsOneWidget);
+  });
+
   testReader('opens Tafsir from the reader and the selected ayah options', (
     tester,
   ) async {
@@ -326,10 +343,6 @@ void main() {
     const second = (surah: 1, ayah: 2);
     final tafsir = await Tafsir.load(rootBundle);
     await launch(tester);
-    await tap(tester, find.byTooltip('حول التطبيق'));
-    expect(find.textContaining(Tafsir.publisher), findsOneWidget);
-    await tap(tester, find.byType(BackButton));
-
     await tap(tester, find.byKey(const Key('surah-1')));
     await tap(tester, find.byTooltip('تفسير الآية الظاهرة'));
     expect(find.text(ayahLabel(quran, first)), findsOneWidget);

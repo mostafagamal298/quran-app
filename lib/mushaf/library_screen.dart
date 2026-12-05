@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../about_screen.dart';
 import '../audio/recitation_controls.dart';
 import '../worship/adhkar_screen.dart';
 import '../worship/daily_ayah.dart';
@@ -13,7 +14,6 @@ import 'reader_screen.dart';
 import 'reading_state.dart';
 import 'reading_widgets.dart';
 import 'search_screen.dart';
-import 'tafsir_screen.dart';
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key, required this.quran});
@@ -56,7 +56,7 @@ class LibraryScreen extends ConsumerWidget {
             tooltip: 'حول التطبيق',
             icon: const Icon(Icons.info_outline),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const _AboutScreen()),
+              MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
             ),
           ),
         ],
@@ -283,29 +283,6 @@ class _BookmarksScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-      ),
-    );
-  }
-}
-
-class _AboutScreen extends StatelessWidget {
-  const _AboutScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('حول التطبيق')),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: const [TafsirCredit(), AdhkarCredit()],
-            ),
-          ),
-        ),
       ),
     );
   }
