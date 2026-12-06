@@ -17,13 +17,20 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Decode test signing keystore
+        run: echo "${{ secrets.TEST_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/test-keystore.p12"
       - name: Build release APK
+        env:
+          TEST_KEYSTORE_PATH: ${{ runner.temp }}/test-keystore.p12
+          TEST_KEYSTORE_PASSWORD: ${{ secrets.TEST_KEYSTORE_PASSWORD }}
+          TEST_KEY_ALIAS: ${{ secrets.TEST_KEY_ALIAS }}
+          TEST_KEY_PASSWORD: ${{ secrets.TEST_KEY_PASSWORD }}
         run: flutter build apk --release
       - name: Publish APK to the test-apk release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: test-apk
           name: Test APK (latest)
-          body: Installable test build of the latest main branch. Android may ask you to allow installs from your browser or files app the first time.
+          body: Installable test build of the latest main branch. Android may ask you to allow installs from your browser or files app the first time you install it.
           files: build/app/outputs/flutter-apk/app-release.apk
           make_latest: true
