@@ -18,7 +18,7 @@ jobs:
           channel: stable
           cache: true
       - name: Decode test signing keystore
-        run: echo "${{ secrets.TEST_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/test-keystore.p12"
+        run: base64 -d android/test-keystore.p12.b64 > "$RUNNER_TEMP/test-keystore.p12"
       - name: Build release APK
         env:
           TEST_KEYSTORE_PATH: ${{ runner.temp }}/test-keystore.p12
