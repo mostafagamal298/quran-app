@@ -32,11 +32,27 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (System.getenv("TEST_KEYSTORE_PATH") != null) {
+            create("test") {
+                storeFile = file(System.getenv("TEST_KEYSTORE_PATH"))
+                storePassword = System.getenv("TEST_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TEST_KEY_ALIAS")
+                keyPassword = System.getenv("TEST_KEY_PASSWORD")
+                storeType = "PKCS12"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // CI test builds sign with a fixed test keystore (from GitHub Secrets)
+            // so updates install in place; local builds fall back to debug keys.
+            signingConfig = if (System.getenv("TEST_KEYSTORE_PATH") != null) {
+                signingConfigs.getByName("test")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
