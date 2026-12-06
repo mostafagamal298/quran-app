@@ -160,11 +160,13 @@ void main() {
     expect(ayah(expected.ref), findsOneWidget);
   });
 
-  testReader('lists the first through last surahs in Arabic with ayah counts', (
+  testReader('lists the surahs in Arabic with counts and a developer credit', (
     tester,
   ) async {
     await launch(tester);
     expect(find.text('نور القرآن'), findsOneWidget);
+    final credit = find.text('تطوير: المهندس مصطفى جمال');
+    expect(credit.hitTestable(), findsNothing);
     final first = find.byKey(const Key('surah-1'));
     expect(Directionality.of(tester.element(first)), TextDirection.rtl);
     expect(
@@ -181,6 +183,13 @@ void main() {
     expect(
       find.descendant(of: last, matching: find.text('٦ آيات')),
       findsOneWidget,
+    );
+
+    await tester.scrollUntilVisible(credit, 160);
+    expect(credit.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(credit).dy,
+      greaterThan(tester.getBottomLeft(last).dy),
     );
   });
 
